@@ -200,7 +200,7 @@ label.campo{display:flex;flex-direction:column;gap:8px;font:700 14px "Courier Pr
 
 
 <input type="file" id="inCam" accept="image/*" capture="environment" hidden>
-<input type="file" id="inGal" accept="image/*" hidden>
+<input type="file" id="inGal" accept="image/*" multiple hidden>
 
 <!-- escolher de onde vem a foto -->
 <div class="dialogo" id="dOrigem" hidden><div>
@@ -218,7 +218,8 @@ label.campo{display:flex;flex-direction:column;gap:8px;font:700 14px "Courier Pr
     <div class="seg" id="pModo"><button aria-pressed="true" data-m="cut">Sem fundo</button><button aria-pressed="false" data-m="orig">Foto original</button></div>
     <label class="campo">Categoria<div class="chips" id="pCats" style="padding:0"></div></label>
     <label class="campo">Nome (opcional)<input id="pNome" placeholder="Ex.: blusa listrada, calça jeans clara" maxlength="60"></label>
-    <div class="linha"><button class="btn pri" id="pSalvar" disabled>Salvar peça</button></div>
+    <div class="linha"><button class="btn pri" id="pSalvar" disabled>Salvar peça</button><button class="btn" id="pPular" hidden>Pular esta</button></div>
+    <div class="linha" id="pOutraL" hidden><button class="btn" id="pOutra" disabled>Salvar e tirar outra</button></div>
     <div class="linha" id="pAcoes" hidden><button class="btn esc" id="pUsar">Montar look com ela</button><button class="btn perigo" id="pApagar">Apagar</button></div>
   </div>
 </div>
@@ -411,8 +412,11 @@ function pedirFoto(para) {
 }
 $("oCancel").onclick = () => $("dOrigem").hidden = true;
 $("oCam").onclick = () => { $("dOrigem").hidden = true; $("inCam").value = ""; $("inCam").click(); };
-$("oGal").onclick = () => { $("dOrigem").hidden = true; $("inGal").value = ""; $("inGal").click(); };
-for (const i of ["inCam", "inGal"]) $(i).onchange = (e) => { const f = e.target.files[0]; if (!f) return; destino === "peca" ? novaPeca(f) : novaFoto(f); };
+$("oGal").onclick = () => { $("dOrigem").hidden = true; if (destino === "peca") toast("Pode escolher várias fotos de uma vez"); $("inGal").value = ""; $("inGal").click(); };
+for (const i of ["inCam", "inGal"]) $(i).onchange = (e) => {
+  const fs = [...e.target.files]; if (!fs.length) return;
+  destino === "peca" ? iniciarFila(fs, i === "inCam") : novaFoto(fs[0]);
+};
 $("fab").onclick = () => S.aba === "pecas" ? pedirFoto("peca") : S.aba === "looks" ? abrirLook(null) : (fotoLookId = null, pedirFoto("foto"));
 
 async function carregarImagem(arquivo, max) {
@@ -451,7 +455,9 @@ function mostrarProgresso(m) {
     $("pCarrTxt").textContent = m.fase === "recortando" ? "Leva alguns segundos" : "";
   }
 }
-async function recortar(canvas) {
+let filaRecorte = Promise.resolve();
+function recortar(canvas) { const p = filaRecorte.then(() => recortarJa(canvas)); filaRecorte = p.catch(() => {}); return p; }
+async function recortarJa(canvas) {
   const L = 1024, t = document.createElement("canvas"); t.width = t.height = L;
   const tc = t.getContext("2d"); tc.drawImage(canvas, 0, 0, L, L);
   const pixels = tc.getImageData(0, 0, L, L).data;
@@ -495,39 +501,70 @@ function modoPeca(m) {
 }
 $("pModo").onclick = (e) => { const b = e.target.closest("[data-m]"); if (b && !(b.dataset.m === "cut" && !pAtual?.img)) modoPeca(b.dataset.m); };
 
-async function novaPeca(arquivo) {
-  pAtual = { id: uid(), cat: S.filtro !== "todas" ? S.filtro : "", nome: "", criado: Date.now(), novo: true };
-  $("fPecaTit").textContent = "Nova peça"; $("pNome").value = ""; $("pAcoes").hidden = true; $("pSalvar").disabled = true;
-  chipsCat($("pCats"), pAtual.cat, (c) => { pAtual.cat = c; });
-  $("pImg").removeAttribute("src"); $("pCarr").hidden = false; mostrarProgresso({ fase: "preparando" });
-  abrirFolha("fPeca");
-  try {
+// várias fotos de uma vez: recorta todas em fila (uma por vez) e mostra uma a uma para salvar
+let fila = [], filaPos = 0, filaCam = false, ultimaCat = "";
+function processar(arquivo) {
+  const it = { pronto: false };
+  it.pr = (async () => {
     const canvas = await carregarImagem(arquivo, 1600);
-    pAtual.orig = await paraBlob(canvas);
-    $("pImg").src = urlDe(pAtual.orig);
-    const cort = await recortar(canvas);
-    if (cort) { pAtual.img = await paraBlob(cort, "image/png"); modoPeca("cut"); }
-    else { toast("Não achei a roupa na foto. Vou guardar a foto original."); modoPeca("orig"); }
-  } catch (err) {
-    console.error(err);
-    if (pAtual.orig) { toast("O recorte não funcionou desta vez. Dá para salvar a foto original."); modoPeca("orig"); }
-    else { toast("Não consegui abrir essa foto."); fecharFolha("fPeca"); }
-  } finally { $("pCarr").hidden = true; $("pSalvar").disabled = !pAtual?.orig; }
+    it.orig = await paraBlob(canvas);
+    try { const cort = await recortar(canvas); it.img = cort ? await paraBlob(cort, "image/png") : null; it.semRoupa = !cort; }
+    catch (err) { console.error(err); it.img = null; it.falhou = true; }
+  })().catch((err) => { console.error(err); it.ruim = true; }).finally(() => { it.pronto = true; });
+  return it;
 }
+function iniciarFila(arquivos, cam) {
+  filaCam = cam; filaPos = 0; ultimaCat = S.filtro !== "todas" ? S.filtro : "";
+  fila = arquivos.map(processar);
+  mostrarDaFila();
+}
+async function mostrarDaFila() {
+  const it = fila[filaPos], n = fila.length;
+  pAtual = { id: uid(), cat: ultimaCat, nome: "", criado: Date.now(), novo: true };
+  $("fPecaTit").textContent = n > 1 ? `Peça ${filaPos + 1} de ${n}` : "Nova peça";
+  $("pNome").value = ""; $("pAcoes").hidden = true; $("pSalvar").disabled = true; $("pOutra").disabled = true;
+  $("pSalvar").textContent = filaPos < n - 1 ? "Salvar e próxima" : "Salvar peça";
+  $("pPular").hidden = n < 2; $("pOutraL").hidden = !filaCam;
+  chipsCat($("pCats"), pAtual.cat, (c) => { pAtual.cat = c; });
+  $("pImg").removeAttribute("src"); $("pCarr").hidden = it.pronto; mostrarProgresso({ fase: "recortando" });
+  abrirFolha("fPeca");
+  await it.pr;
+  if (fila[filaPos] !== it) return; // ela já pulou
+  $("pCarr").hidden = true;
+  if (it.ruim) { toast("Não consegui abrir essa foto."); return proximaDaFila(); }
+  pAtual.orig = it.orig; pAtual.img = it.img || undefined;
+  if (it.img) modoPeca("cut");
+  else { toast(it.falhou ? "O recorte não funcionou desta vez. Dá para salvar a foto original." : "Não achei a roupa na foto. Vou guardar a foto original."); modoPeca("orig"); }
+  $("pSalvar").disabled = false; $("pOutra").disabled = false;
+}
+function proximaDaFila() {
+  if (filaPos < fila.length - 1) { filaPos++; mostrarDaFila(); return true; }
+  fila = []; fecharFolha("fPeca"); mudarAba("pecas"); desenhar(); return false;
+}
+$("pPular").onclick = () => proximaDaFila();
+$("pOutra").onclick = async () => { if (await salvarPeca()) { fecharFolha("fPeca"); destino = "peca"; $("inCam").value = ""; $("inCam").click(); } };
 function abrirPeca(p) {
   pAtual = { ...p };
   $("fPecaTit").textContent = p.nome || catNome(p.cat); $("pNome").value = p.nome || "";
   chipsCat($("pCats"), p.cat, (c) => { pAtual.cat = c; });
   $("pCarr").hidden = true; $("pSalvar").disabled = false; $("pAcoes").hidden = false;
+  fila = []; $("pSalvar").textContent = "Salvar peça"; $("pPular").hidden = true; $("pOutraL").hidden = true;
   modoPeca(p.usarOrig || !p.img ? "orig" : "cut");
   abrirFolha("fPeca");
 }
-$("pSalvar").onclick = async () => {
-  if (!pAtual.cat) { toast("Escolha uma categoria"); $("pCats").scrollIntoView({ block: "center" }); return; }
+async function salvarPeca() {
+  if (!pAtual.cat) { toast("Escolha uma categoria"); $("pCats").scrollIntoView({ block: "center" }); return false; }
   const { novo, ...p } = pAtual; p.nome = $("pNome").value.trim();
   await DB.salvar("pecas", p);
   const i = S.pecas.findIndex((x) => x.id === p.id); i < 0 ? S.pecas.push(p) : (S.pecas[i] = p);
-  fecharFolha("fPeca"); mudarAba("pecas"); desenhar(); toast(novo ? "Peça guardada" : "Peça atualizada");
+  if (novo) ultimaCat = p.cat;
+  toast(novo ? "Peça guardada" : "Peça atualizada");
+  return true;
+}
+$("pSalvar").onclick = async () => {
+  if (!await salvarPeca()) return;
+  if (fila.length && proximaDaFila()) { desenhar(); return; }
+  fila = []; fecharFolha("fPeca"); mudarAba("pecas"); desenhar();
 };
 $("pApagar").onclick = async () => {
   const usada = S.looks.filter((l) => l.itens.some((i) => i.pid === pAtual.id)).length;
