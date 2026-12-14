@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Guarda-roupa</title>
+<meta name="claude:search" content="Aplicativo pessoal de guarda-roupa para o celular. A pessoa fotografa cada peça de roupa, o app recorta o fundo sozinho, e as peças ficam organizadas por categoria. Dá para montar looks arrastando as peças num quadro e guardar fotos vestindo os looks. Parecido com um closet virtual ou provador digital.">
+<meta name="theme-color" content="#6b0f1a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Pinyon+Script&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--red:#6b0f1a;--red2:#45070f;--cream:#f4e9d8;--paper:#fbf4e7;--ink:#2a0a0d;--rose:#e9a3a0;--mute:#7a4a4d;--line:#e6d6c2;
+  --safeT:env(safe-area-inset-top,0px);--safeB:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--paper)}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.45 "Courier Prime",ui-monospace,monospace;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--rose);outline-offset:2px}
+input,select,textarea{font:16px "Courier Prime",monospace;color:var(--ink);background:#fff;border:2px solid var(--ink);border-radius:0;padding:12px 14px;width:100%;box-shadow:3px 3px 0 var(--red)}
+[hidden]{display:none!important}
+.grao::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.2;mix-blend-mode:multiply;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
+.app{max-width:560px;margin:0 auto;position:relative;min-height:100vh;background:var(--paper)}
+
+/* topo vermelho */
+.topo{background:var(--red);position:relative;overflow:hidden;padding:calc(12px + var(--safeT)) 0 44px;color:var(--cream)}
+.meta{display:flex;justify-content:space-between;padding:0 16px;font:700 10px "Courier Prime",monospace;letter-spacing:.08em;opacity:.85}
+.estrela{position:absolute;width:24px;height:24px;fill:var(--cream)}
+.titulo{position:relative;padding:8px 16px 0}
+.titulo .script{font:400 54px/1 "Pinyon Script",cursive;display:block;margin:0 0 -18px 6px;color:var(--rose)}
+.titulo h1{margin:0;font:400 62px/.9 "Special Elite",monospace;letter-spacing:-2px;text-shadow:3px 3px 0 var(--red2)}
+.titulo h1 span{display:inline-block;background:var(--cream);color:var(--red);padding:0 8px;transform:rotate(-2deg);text-shadow:none;margin-top:6px}
+.lema{margin:12px 16px 0;font-size:14px;max-width:300px}
+.lema b{background:var(--cream);color:var(--red);padding:0 4px}
+.varal{position:relative;height:250px;margin-top:8px}
+.corda{position:absolute;left:-10px;right:-10px;top:26px;width:calc(100% + 20px);height:40px}
+.polar{position:absolute;top:44px;width:112px;background:var(--paper);padding:7px 7px 26px;border:0;box-shadow:0 10px 18px rgba(0,0,0,.35);transform-origin:50% 0;text-align:center}
+.polar .ft{display:grid;place-items:center;height:112px;background:#e9dccb;overflow:hidden}
+.polar .ft img{max-width:88%;max-height:88%;object-fit:contain;filter:sepia(.15) drop-shadow(0 5px 4px rgba(60,10,10,.35))}
+.polar .ft.vazia{font:400 15px/1.1 "Special Elite",monospace;color:var(--mute);padding:8px}
+.polar p{position:absolute;left:4px;right:4px;bottom:5px;margin:0;font:400 17px/1 "Pinyon Script",cursive;color:var(--red);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pino{position:absolute;left:50%;top:-16px;width:12px;height:34px;margin-left:-6px;background:linear-gradient(90deg,#c9a074,#e8c99b 45%,#b48a5d);border-radius:3px;box-shadow:0 2px 3px rgba(0,0,0,.4)}
+.pino::after{content:"";position:absolute;left:2px;right:2px;top:15px;height:3px;background:#8a6a45;border-radius:2px}
+.varalTxt{position:absolute;left:18px;top:196px;margin:0;font:400 30px/1 "Pinyon Script",cursive;color:var(--cream);transform:rotate(-4deg)}
+.selo{position:absolute;right:18px;top:178px;width:86px;height:86px;border-radius:50%;background:var(--cream);color:var(--red);display:grid;place-items:center;text-align:center;transform:rotate(12deg);border:2px dashed var(--red);outline:5px solid var(--cream);z-index:2}
+.selo b{display:block;font:400 26px/1 "Special Elite",monospace}
+.selo small{font:700 10px/1.1 "Courier Prime",monospace;letter-spacing:.05em}
+
+/* papel rasgado */
+.papel{position:relative;background:var(--paper);margin-top:-26px;padding:34px 16px calc(110px + var(--safeB));min-height:60vh;clip-path:polygon(0 14px,4% 4px,9% 12px,15% 2px,22% 10px,28% 3px,35% 13px,42% 5px,48% 12px,55% 2px,61% 11px,68% 4px,74% 12px,81% 3px,87% 11px,93% 2px,100% 10px,100% 100%,0 100%);background-image:repeating-linear-gradient(transparent 0 27px,rgba(107,15,26,.12) 27px 28px)}
+.papel h2{margin:0;font:400 44px/1 "Special Elite",monospace;color:var(--red);letter-spacing:-1px}
+.papel h2 i{font:400 38px/1 "Pinyon Script",cursive;color:var(--ink);margin-left:4px}
+.conta{font-size:12px;font-weight:700;color:var(--red2);margin:2px 0 12px}
+.busca{display:flex;align-items:center;gap:8px;border:2px solid var(--ink);background:#fff;height:46px;padding:0 12px;box-shadow:3px 3px 0 var(--red)}
+.busca input{border:0;outline:0;background:none;box-shadow:none;padding:0;height:100%}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:14px 2px 4px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;font:700 13px "Courier Prime",monospace;padding:8px 12px;border:1.5px dashed var(--red);background:transparent;color:var(--red);min-height:40px}
+.chip[aria-pressed=true]{background:var(--red);color:var(--cream);border-style:solid;transform:rotate(-2deg)}
+.chip small{font-weight:400;margin-left:4px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 10px;margin-top:12px}
+.peca{background:#fff radial-gradient(circle,var(--paper) 2.4px,transparent 2.9px) -5px -5px/10px 10px;padding:7px;position:relative;border:0;text-align:left;filter:drop-shadow(0 3px 3px rgba(0,0,0,.22))}
+.peca:nth-child(3n+1){transform:rotate(-1.5deg)}.peca:nth-child(3n+2){transform:rotate(1deg)}.peca:nth-child(3n){transform:rotate(-.5deg)}
+.peca .in{display:block;background:#fff;padding:5px 5px 6px}
+.peca .ft{display:grid;place-items:center;aspect-ratio:1/1.1;background:#efe3d1}
+.peca .ft img{max-width:86%;max-height:86%;object-fit:contain;filter:sepia(.12) drop-shadow(0 4px 3px rgba(60,10,10,.3))}
+.peca b{display:block;font:700 11px/1.2 "Courier Prime",monospace;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.peca small{display:block;font-size:10px;color:var(--mute)}
+/* looks no varal */
+.varalLooks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:34px 14px;margin-top:22px}
+.lk{position:relative;border:0;background:none;padding:0}
+.lk::before{content:"";position:absolute;left:-8px;right:-8px;top:0;height:2px;background:var(--red2);opacity:.5}
+.lk .pol{display:block;margin-top:12px;background:#fff;padding:7px 7px 30px;box-shadow:0 8px 16px rgba(60,10,10,.25);transform-origin:50% 0;position:relative}
+.lk:nth-child(odd) .pol{transform:rotate(-3deg)}.lk:nth-child(even) .pol{transform:rotate(2.5deg)}
+.lk img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover}
+.lk .pol span{position:absolute;left:4px;right:4px;bottom:6px;text-align:center;font:400 19px/1 "Pinyon Script",cursive;color:var(--red);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lk .pino{top:-4px}
+/* fotos minhas */
+.fotosGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 14px;margin-top:16px}
+.foto{border:0;background:#fff;padding:7px 7px 24px;box-shadow:0 8px 16px rgba(60,10,10,.25);position:relative}
+.foto:nth-child(odd){transform:rotate(-2deg)}.foto:nth-child(even){transform:rotate(2deg)}
+.foto img{width:100%;aspect-ratio:3/4;object-fit:cover;display:block}
+.foto .fita{position:absolute;left:50%;top:-10px;width:64px;height:20px;margin-left:-32px;background:rgba(233,163,160,.8);transform:rotate(-4deg)}
+.vazio{text-align:center;padding:28px 10px;color:var(--mute)}
+.vazio b{display:block;font:400 24px/1.1 "Special Elite",monospace;color:var(--red);margin-bottom:6px}
+.exemplo{margin:16px 0 0;font-size:11px;color:var(--mute)}
+
+/* menu: bilhete */
+.nav{position:fixed;bottom:calc(12px + var(--safeB));left:50%;transform:translateX(-50%);width:362px;max-width:calc(100% - 28px);height:64px;background:var(--cream);display:flex;align-items:center;justify-content:space-around;z-index:6;filter:drop-shadow(0 8px 14px rgba(0,0,0,.4));
+ -webkit-mask:radial-gradient(circle 9px at 0 50%,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 9px at 100% 50%,#0000 98%,#000) right/51% 100% no-repeat;mask:radial-gradient(circle 9px at 0 50%,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 9px at 100% 50%,#0000 98%,#000) right/51% 100% no-repeat}
+.nav button{background:none;border:0;font:700 13px "Courier Prime",monospace;color:var(--mute);min-height:44px;padding:0 8px}
+.nav button[aria-selected=true]{color:var(--red);text-decoration:underline wavy var(--red);text-underline-offset:5px}
+.nav .mais{width:52px;height:52px;border-radius:50%;background:var(--red);color:var(--cream);font:400 32px/1 "Special Elite",monospace;padding:0}
+
+.btn{border:0;padding:13px 18px;font:700 15px "Courier Prime",monospace;min-height:48px;background:var(--cream);color:var(--ink);border:2px solid var(--ink)}
+.btn.pri{background:var(--red);color:var(--cream);border-color:var(--red);box-shadow:3px 3px 0 var(--ink)}
+.btn.esc{background:var(--ink);color:var(--cream)}
+.btn.perigo{background:none;color:var(--red);border:1.5px dashed var(--red)}
+.btn:disabled{opacity:.5}
+.linha{display:flex;gap:10px;flex-wrap:wrap}
+.linha .btn{flex:1}
+
+/* folhas */
+.folha{position:fixed;inset:0;z-index:20;background:var(--paper);background-image:repeating-linear-gradient(transparent 0 27px,rgba(107,15,26,.1) 27px 28px);display:flex;flex-direction:column;overflow:auto}
+.folha .barra{display:flex;align-items:center;gap:8px;padding:calc(10px + var(--safeT)) 10px 10px;position:sticky;top:0;background:var(--red);color:var(--cream);z-index:2}
+.folha .barra h2{flex:1;margin:0;font:400 24px/1.1 "Special Elite",monospace}
+.folha .barra .btn.pri{background:var(--cream);color:var(--red);border-color:var(--cream);box-shadow:none}
+.voltar{background:none;border:0;width:44px;height:44px;display:grid;place-items:center;color:var(--cream)}
+.voltar svg{width:24px;height:24px}
+.corpo{padding:18px 16px;max-width:640px;width:100%;margin:0 auto;display:flex;flex-direction:column;gap:16px;padding-bottom:calc(24px + var(--safeB))}
+.xadrez{background-color:#f3ebe0;background-image:linear-gradient(45deg,#e6d9c8 25%,transparent 25%,transparent 75%,#e6d9c8 75%),linear-gradient(45deg,#e6d9c8 25%,transparent 25%,transparent 75%,#e6d9c8 75%);background-size:22px 22px;background-position:0 0,11px 11px}
+.previa{width:100%;aspect-ratio:3/4;display:grid;place-items:center;overflow:hidden;position:relative;border:8px solid #fff;border-bottom-width:34px;box-shadow:0 10px 20px rgba(60,10,10,.25)}
+.previa img{max-width:92%;max-height:92%;object-fit:contain}
+.carregando{position:absolute;inset:0;display:grid;place-items:center;background:rgb(251 244 231 / .75);backdrop-filter:blur(2px);text-align:center;padding:24px;color:var(--ink)}
+.carregando b{display:block;font:400 20px "Special Elite",monospace;color:var(--red)}
+.barraProg{width:200px;height:8px;background:#0001;overflow:hidden;margin:10px auto 0}
+.barraProg i{display:block;height:100%;width:0;background:var(--red);transition:width .2s}
+.giro{width:40px;height:40px;border-radius:50%;border:4px solid #0002;border-top-color:var(--red);animation:g 1s linear infinite;margin:0 auto 10px}
+@keyframes g{to{transform:rotate(360deg)}}
+label.campo{display:flex;flex-direction:column;gap:8px;font:700 14px "Courier Prime",monospace}
+.seg{display:flex;border:2px solid var(--ink);background:#fff}
+.seg button{flex:1;border:0;background:none;padding:10px;font:700 14px "Courier Prime",monospace;min-height:44px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--cream)}
+.dica{font-size:14px;color:var(--mute);margin:0}
+.quadro{position:relative;width:100%;max-width:440px;margin:0 auto;aspect-ratio:3/4;overflow:hidden;touch-action:none;background:var(--paper);border:8px solid #fff;border-bottom-width:30px;box-shadow:0 10px 20px rgba(60,10,10,.25)}
+.quadro img{position:absolute;transform:translate(-50%,-50%);user-select:none;-webkit-user-drag:none;touch-action:none;filter:drop-shadow(0 6px 10px rgb(60 10 10 / .25))}
+.quadro img.sel{outline:2px dashed var(--red);outline-offset:4px}
+.ferr{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.ferr button{background:#fff;border:1.5px dashed var(--red);color:var(--red);min-width:48px;min-height:44px;padding:8px 12px;font:700 14px "Courier Prime",monospace}
+.bandeja{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x mandatory}
+.bandeja button{flex:none;width:84px;height:104px;border:0;background:#fff;padding:6px;scroll-snap-align:start;box-shadow:0 3px 6px rgba(60,10,10,.2)}
+.bandeja img{width:100%;height:100%;object-fit:contain}
+.fundos{display:flex;gap:10px}
+.fundos button{width:36px;height:36px;border-radius:50%;border:2px solid var(--ink)}
+.fundos button[aria-pressed=true]{outline:3px solid var(--red);outline-offset:2px}
+.grande{width:100%;display:block;background:#fff;padding:8px 8px 30px;box-shadow:0 10px 20px rgba(60,10,10,.25)}
+.aviso{position:fixed;left:12px;right:12px;bottom:calc(90px + var(--safeB));z-index:30;max-width:520px;margin:0 auto;background:var(--ink);color:var(--cream);padding:12px 14px;display:flex;align-items:center;gap:10px;box-shadow:0 10px 30px #0004}
+.aviso span{flex:1;font-size:15px}
+.aviso button{background:var(--red);color:var(--cream);border:0;padding:10px 14px;font-weight:700}
+.aviso button.lev{background:none;color:var(--rose)}
+.dialogo{position:fixed;inset:0;z-index:40;background:#2a0a0daa;display:grid;place-items:end center;padding:16px}
+.dialogo>div{background:var(--paper);padding:20px;width:100%;max-width:420px;display:flex;flex-direction:column;gap:14px;margin-bottom:var(--safeB);border-top:6px solid var(--red)}
+.dialogo p{margin:0}
+.dialogo b{font:400 22px "Special Elite",monospace;color:var(--red)}
+.toast{position:fixed;left:50%;transform:translateX(-50%) rotate(-1deg);bottom:calc(96px + var(--safeB));background:var(--ink);color:var(--cream);padding:10px 16px;z-index:50;font-size:15px}
+@media (prefers-reduced-motion:reduce){.giro{animation:none}.barraProg i{transition:none}}
+</style>
+
+</head>
+<body>
+<div class="app">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="star" viewBox="0 0 24 24"><path d="M12 1l3 7.5 8 .7-6 5.3 1.9 8L12 18.3 5.1 22.5 7 14.5 1 9.2l8-.7z"/></symbol></defs></svg>
+<header class="topo grao">
+  <div class="meta"><span>@CARINA</span><span>GUARDA-ROUPA</span><span id="resumo">Nº 01</span></div>
+  <svg class="estrela" style="right:24px;top:44px" aria-hidden="true"><use href="#star"/></svg>
+  <svg class="estrela" style="right:64px;top:92px;width:14px;height:14px;fill:var(--rose)" aria-hidden="true"><use href="#star"/></svg>
+  <div class="titulo"><span class="script" id="tScript">meu</span><h1 id="tTitulo">guarda-<br><span>roupa,</span></h1></div>
+  <p class="lema" id="lema">um lugar para <b>cada peça</b> que conta a sua história e cada look que você amou usar.</p>
+  <div class="varal" id="varal" aria-label="Varal">
+    <svg class="corda" viewBox="0 0 410 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 4 Q205 44 410 4" stroke="#f4e9d8" stroke-width="2" fill="none"/></svg>
+    <div id="varalPecas"></div>
+    <p class="varalTxt" id="varalTxt">pendurado hoje</p>
+    <button class="selo" id="varalSelo" hidden><span><small>ÚLTIMO</small><b>look</b><small id="varalSeloSub"></small></span></button>
+  </div>
+</header>
+
+<main>
+  <section class="papel" id="vPecas">
+    <h2>acervo<i>de tesouros</i></h2>
+    <p class="conta" id="conta"></p>
+    <label class="busca" id="buscaBox"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="busca" placeholder="buscar: jeans, preta, festa…" aria-label="Buscar peça"></label>
+    <div class="chips" id="filtro"></div>
+    <div class="grid" id="gPecas"></div>
+    <div class="vazio" id="zPecas" hidden><b>seu acervo está vazio</b>Toque no <strong>+</strong> e fotografe uma roupa por vez. O fundo sai sozinho.</div>
+  </section>
+  <section class="papel" id="vLooks" hidden>
+    <h2>looks<i>pendurados</i></h2>
+    <p class="conta" id="contaLooks"></p>
+    <div class="varalLooks" id="gLooks"></div>
+    <div class="vazio" id="zLooks" hidden><b>nenhum look ainda</b>Toque no <strong>+</strong> e junte peças num quadro para salvar as combinações que você ama.</div>
+  </section>
+  <section class="papel" id="vFotos" hidden>
+    <h2>eu<i>vestindo</i></h2>
+    <p class="conta" id="contaFotos"></p>
+    <div class="fotosGrid" id="gFotos"></div>
+    <div class="vazio" id="zFotos" hidden><b>suas melhores fotos</b>Guarde aqui as fotos em que o look ficou incrível.</div>
+  </section>
+</main>
+
+<nav class="nav" role="tablist" aria-label="Seções">
+  <button role="tab" id="tPecas" aria-selected="true">acervo</button>
+  <button role="tab" id="tLooks" aria-selected="false">looks</button>
+  <button class="mais" id="fab" aria-label="Adicionar peça">+</button>
+  <button role="tab" id="tFotos" aria-selected="false">eu</button>
+</nav>
+</div>
+
+
+<input type="file" id="inCam" accept="image/*" capture="environment" hidden>
+<input type="file" id="inGal" accept="image/*" hidden>
+
+<!-- escolher de onde vem a foto -->
+<div class="dialogo" id="dOrigem" hidden><div>
+  <p><b id="dOrigemTit">Nova peça</b></p>
+  <div class="linha"><button class="btn pri" id="oCam">Tirar foto</button><button class="btn" id="oGal">Escolher da galeria</button></div>
+  <p class="dica" id="dOrigemDica">Dica: coloque a roupa esticada numa superfície lisa ou pendurada numa parede clara.</p>
+  <button class="btn" id="oCancel">Cancelar</button>
+</div></div>
+
+<!-- nova peça / editar peça -->
+<div class="folha" id="fPeca" hidden>
+  <div class="barra"><button class="voltar" data-fecha aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="fPecaTit">Nova peça</h2></div>
+  <div class="corpo">
+    <div class="previa xadrez"><img id="pImg" alt="Prévia da peça"><div class="carregando" id="pCarr" hidden><div><div class="giro"></div><b id="pCarrTit">Recortando…</b><span id="pCarrTxt"></span><div class="barraProg" id="pProg" hidden><i></i></div></div></div></div>
+    <div class="seg" id="pModo"><button aria-pressed="true" data-m="cut">Sem fundo</button><button aria-pressed="false" data-m="orig">Foto original</button></div>
+    <label class="campo">Categoria<div class="chips" id="pCats" style="padding:0"></div></label>
+    <label class="campo">Nome (opcional)<input id="pNome" placeholder="Ex.: blusa listrada, calça jeans clara" maxlength="60"></label>
+    <div class="linha"><button class="btn pri" id="pSalvar" disabled>Salvar peça</button></div>
+    <div class="linha" id="pAcoes" hidden><button class="btn esc" id="pUsar">Montar look com ela</button><button class="btn perigo" id="pApagar">Apagar</button></div>
+  </div>
+</div>
+
+<!-- editor de look -->
+<div class="folha" id="fLook" hidden>
+  <div class="barra"><button class="voltar" data-fecha aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="fLookTit">Novo look</h2><button class="btn pri" id="lSalvar" style="min-height:44px;padding:10px 16px">Salvar</button></div>
+  <div class="corpo">
+    <div class="quadro" id="quadro"></div>
+    <div class="ferr" id="lFerr">
+      <button id="lMenor" aria-label="Diminuir">−</button><button id="lMaior" aria-label="Aumentar">+</button>
+      <button id="lFrente">Para frente</button><button id="lTras">Para trás</button><button id="lTirar">Tirar</button>
+    </div>
+    <p class="dica" id="lDica">Toque nas peças abaixo para colocar no quadro. Arraste para posicionar e use dois dedos ou os botões para mudar o tamanho.</p>
+    <div class="chips" id="lCats" style="padding:0"></div>
+    <div class="bandeja" id="lBand"></div>
+    <label class="campo">Nome do look<input id="lNome" placeholder="Ex.: Trabalho de sexta, Jantar" maxlength="60"></label>
+    <div class="campo" style="font-weight:600;font-size:14px">Fundo<div class="fundos" id="lFundos"></div></div>
+    <div class="linha" id="lAcoes" hidden><button class="btn" id="lFotoEu">Guardar foto minha com ele</button><button class="btn perigo" id="lApagar">Apagar look</button></div>
+    <div id="lFotosLig"></div>
+  </div>
+</div>
+
+<!-- foto minha -->
+<div class="folha" id="fFoto" hidden>
+  <div class="barra"><button class="voltar" data-fecha aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="fFotoTit">Foto vestindo</h2></div>
+  <div class="corpo">
+    <img class="grande" id="fImg" alt="Sua foto vestindo o look">
+    <label class="campo">Qual look é? (opcional)<select id="fLookSel"></select></label>
+    <label class="campo">Anotação (opcional)<textarea id="fNota" rows="2" maxlength="300" placeholder="Ex.: aniversário da Ju, adorei com o tênis branco"></textarea></label>
+    <div class="linha"><button class="btn pri" id="fSalvar">Salvar foto</button></div>
+    <div class="linha" id="fAcoes" hidden><button class="btn perigo" id="fApagar">Apagar foto</button></div>
+  </div>
+</div>
+
+<div class="dialogo" id="dConf" hidden><div><p id="dConfTxt"></p><div class="linha"><button class="btn" id="dConfNao">Cancelar</button><button class="btn pri" id="dConfSim">Apagar</button></div></div></div>
+<div class="aviso" id="updBar" hidden><span>Tem novidade no Guarda-roupa</span><button class="lev" id="updLater">Depois</button><button id="updNow">Atualizar</button></div>
+
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+
+const CATS = [
+  { id: "blusas", nome: "Blusas", y: .3, s: .52 },
+  { id: "calcas", nome: "Calças", y: .66, s: .46 },
+  { id: "saias", nome: "Saias e shorts", y: .6, s: .44 },
+  { id: "vestidos", nome: "Vestidos", y: .48, s: .6 },
+  { id: "casacos", nome: "Casacos", y: .32, s: .58 },
+  { id: "sapatos", nome: "Sapatos", y: .88, s: .3 },
+  { id: "bolsas", nome: "Bolsas", x: .8, y: .62, s: .3 },
+  { id: "acessorios", nome: "Acessórios", x: .2, y: .14, s: .24 },
+];
+const catNome = (id) => (CATS.find((c) => c.id === id) || { nome: "Outros" }).nome;
+const FUNDOS = ["#fbf4e7", "#ffffff", "#efe3d1", "#f4d6d3", "#6b0f1a"];
+
+// ---------- banco no próprio aparelho (IndexedDB) ----------
+const DB = (() => {
+  let p, memoria = null;
+  const lojas = ["pecas", "looks", "fotos"];
+  function abrir() {
+    return p || (p = new Promise((res, rej) => {
+      try {
+        const r = indexedDB.open("guarda-roupa", 1);
+        r.onupgradeneeded = () => lojas.forEach((n) => r.result.objectStoreNames.contains(n) || r.result.createObjectStore(n, { keyPath: "id" }));
+        r.onsuccess = () => res(r.result);
+        r.onerror = () => rej(r.error);
+      } catch (e) { rej(e); }
+    }).catch(() => { memoria = { pecas: new Map(), looks: new Map(), fotos: new Map() }; return null; }));
+  }
+  async function op(loja, modo, fn) {
+    const d = await abrir();
+    if (!d) return fn(null, memoria[loja]);
+    return new Promise((res, rej) => {
+      const t = d.transaction(loja, modo); let r;
+      r = fn(t.objectStore(loja));
+      t.oncomplete = () => res(r && r.result); t.onerror = () => rej(t.error);
+    });
+  }
+  return {
+    todos: (l) => op(l, "readonly", (s, m) => m ? [...m.values()] : s.getAll()),
+    salvar: (l, v) => op(l, "readwrite", (s, m) => m ? m.set(v.id, v) : s.put(v)),
+    apagar: (l, id) => op(l, "readwrite", (s, m) => m ? m.delete(id) : s.delete(id)),
+  };
+})();
+
+const S = { aba: "pecas", filtro: "todas", pecas: [], looks: [], fotos: [] };
+const urls = new Map();
+const blobPeca = (p) => p && (p.usarOrig || !p.img ? p.orig : p.img);
+const urlDe = (blob) => { if (!blob) return ""; let u = urls.get(blob); if (!u) { u = URL.createObjectURL(blob); urls.set(blob, u); } return u; };
+
+function toast(t) { const d = document.createElement("div"); d.className = "toast"; d.textContent = t; document.body.append(d); setTimeout(() => d.remove(), 2200); }
+function confirmar(texto, sim = "Apagar") {
+  return new Promise((res) => {
+    $("dConfTxt").textContent = texto; $("dConfSim").textContent = sim; $("dConf").hidden = false;
+    $("dConfSim").onclick = () => { $("dConf").hidden = true; res(true); };
+    $("dConfNao").onclick = () => { $("dConf").hidden = true; res(false); };
+  });
+}
+function abrirFolha(id) { $(id).hidden = false; $(id).scrollTop = 0; document.body.style.overflow = "hidden"; }
+function fecharFolha(id) { $(id).hidden = true; if (![...document.querySelectorAll(".folha")].some((f) => !f.hidden)) document.body.style.overflow = ""; }
+document.querySelectorAll("[data-fecha]").forEach((b) => b.onclick = () => fecharFolha(b.closest(".folha").id));
+
+// ---------- telas ----------
+const TITULOS = {
+  pecas: ["meu", 'guarda-<br><span>roupa,</span>', 'um lugar para <b>cada peça</b> que conta a sua história e cada look que você amou usar.'],
+  looks: ["meus", 'looks<br><span>favoritos,</span>', 'as combinações que <b>deram certo</b>, penduradas para você lembrar.'],
+  fotos: ["e", 'eu<br><span>vestindo,</span>', 'as fotos em que <b>você arrasou</b> com o look.'],
+};
+function mudarAba(a) {
+  S.aba = a;
+  for (const [k, t, v] of [["pecas", "tPecas", "vPecas"], ["looks", "tLooks", "vLooks"], ["fotos", "tFotos", "vFotos"]]) {
+    $(t).setAttribute("aria-selected", k === a); $(v).hidden = k !== a;
+  }
+  const [sc, ti, le] = TITULOS[a];
+  $("tScript").textContent = sc; $("tTitulo").innerHTML = ti; $("lema").innerHTML = le;
+  $("varal").hidden = a !== "pecas";
+  $("fab").setAttribute("aria-label", { pecas: "Adicionar peça", looks: "Novo look", fotos: "Adicionar foto" }[a]);
+  scrollTo(0, 0);
+}
+$("tPecas").onclick = () => mudarAba("pecas");
+$("tLooks").onclick = () => mudarAba("looks");
+$("tFotos").onclick = () => mudarAba("fotos");
+
+const semAcento = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+const nomePeca = (p) => p.nome || catNome(p.cat);
+const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
+function desenharVaral() {
+  const look = [...S.looks].sort((a, b) => b.criado - a.criado)[0];
+  let pecas = [], txt = "pendurado hoje";
+  if (look) {
+    const ids = [...new Set(look.itens.map((i) => i.pid))];
+    pecas = ids.map((id) => S.pecas.find((p) => p.id === id)).filter(Boolean).slice(0, 3);
+    txt = look.nome || "último look";
+  }
+  if (!pecas.length) { pecas = [...S.pecas].sort((a, b) => b.criado - a.criado).slice(0, 3); txt = pecas.length ? "chegaram agora" : "seu varal"; }
+  const pos = [["10px", "-7deg", 36], ["136px", "3deg", 56], ["262px", "-3deg", 46]];
+  $("varalPecas").innerHTML = [0, 1, 2].slice(0, look && pecas.length ? pecas.length : 3).map((i) => {
+    const p = pecas[i], [l, r, t] = pos[i];
+    return p
+      ? `<button class="polar" data-id="${p.id}" style="left:${l};top:${t}px;transform:rotate(${r})"><i class="pino"></i><span class="ft"><img src="${urlDe(blobPeca(p))}" alt=""></span><p>${esc(nomePeca(p).toLowerCase())}</p></button>`
+      : `<button class="polar" data-novo="1" style="left:${l};top:${t}px;transform:rotate(${r})"><i class="pino"></i><span class="ft vazia">sua peça aqui</span><p>toque no +</p></button>`;
+  }).join("");
+  $("varalTxt").textContent = txt.toLowerCase();
+  $("varalSelo").hidden = !look; if (look) { $("varalSelo").dataset.id = look.id; $("varalSeloSub").textContent = plural(look.itens.length, "peça", "peças"); }
+}
+$("varalPecas").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; if (b.dataset.novo) pedirFoto("peca"); else abrirPeca(S.pecas.find((p) => p.id === b.dataset.id)); };
+$("varalSelo").onclick = () => abrirLook(S.looks.find((l) => l.id === $("varalSelo").dataset.id));
+$("busca").oninput = () => desenhar();
+
+function desenhar() {
+  const n = S.pecas.length;
+  $("resumo").textContent = `${n} PEÇAS`;
+  const conta = {}; S.pecas.forEach((p) => conta[p.cat] = (conta[p.cat] || 0) + 1);
+  const cats = [{ id: "todas", nome: "tudo", n }].concat(CATS.filter((c) => conta[c.id]).map((c) => ({ ...c, nome: c.nome.toLowerCase(), n: conta[c.id] })));
+  if (!cats.some((c) => c.id === S.filtro)) S.filtro = "todas";
+  $("filtro").innerHTML = n ? cats.map((c) => `<button class="chip" data-c="${c.id}" aria-pressed="${c.id === S.filtro}">${esc(c.nome)}<small>${c.n}</small></button>`).join("") : "";
+  $("buscaBox").hidden = !n;
+  const t = semAcento($("busca").value.trim());
+  const lista = S.pecas.filter((p) => (S.filtro === "todas" || p.cat === S.filtro) && (!t || semAcento(nomePeca(p) + " " + catNome(p.cat)).includes(t))).sort((a, b) => b.criado - a.criado);
+  $("conta").textContent = n ? (lista.length === n ? `${plural(n, "peça", "peças")} · as mais novas primeiro` : `${lista.length} de ${plural(n, "peça", "peças")}`) : "";
+  $("gPecas").innerHTML = lista.map((p) => {
+    const usos = S.looks.filter((l) => l.itens.some((i) => i.pid === p.id)).length;
+    return `<button class="peca" data-id="${p.id}"><span class="in"><span class="ft"><img src="${urlDe(blobPeca(p))}" alt=""></span><b>${esc(nomePeca(p))}</b><small>${usos ? "em " + plural(usos, "look", "looks") : esc(catNome(p.cat).toLowerCase())}</small></span></button>`;
+  }).join("") || (n ? `<p class="dica" style="grid-column:1/-1">Nada encontrado.</p>` : "");
+  $("zPecas").hidden = n > 0;
+  const looks = [...S.looks].sort((a, b) => b.criado - a.criado);
+  $("contaLooks").textContent = looks.length ? plural(looks.length, "look salvo", "looks salvos") : "";
+  $("gLooks").innerHTML = looks.map((l) => `<button class="lk" data-id="${l.id}"><span class="pol"><img src="${urlDe(l.capa)}" alt=""><span>${esc(l.nome || "look sem nome")}</span></span><i class="pino"></i></button>`).join("");
+  $("zLooks").hidden = looks.length > 0;
+  const fotos = [...S.fotos].sort((a, b) => b.criado - a.criado);
+  $("contaFotos").textContent = fotos.length ? plural(fotos.length, "foto", "fotos") : "";
+  $("gFotos").innerHTML = fotos.map((f) => `<button class="foto" data-id="${f.id}"><i class="fita"></i><img src="${urlDe(f.img)}" alt="${esc(f.nota || "Foto vestindo um look")}"></button>`).join("");
+  $("zFotos").hidden = fotos.length > 0;
+  desenharVaral();
+}
+$("filtro").onclick = (e) => { const b = e.target.closest("[data-c]"); if (b) { S.filtro = b.dataset.c; desenhar(); } };
+$("gPecas").onclick = (e) => { const b = e.target.closest("[data-id]"); if (b) abrirPeca(S.pecas.find((p) => p.id === b.dataset.id)); };
+$("gLooks").onclick = (e) => { const b = e.target.closest("[data-id]"); if (b) abrirLook(S.looks.find((l) => l.id === b.dataset.id)); };
+$("gFotos").onclick = (e) => { const b = e.target.closest("[data-id]"); if (b) abrirFoto(S.fotos.find((f) => f.id === b.dataset.id)); };
+
+// ---------- origem da foto ----------
+let destino = "peca", fotoLookId = null;
+function pedirFoto(para) {
+  destino = para;
+  $("dOrigemTit").textContent = para === "peca" ? "Nova peça" : "Foto sua vestindo um look";
+  $("dOrigemDica").textContent = para === "peca" ? "Dica: uma peça por foto, esticada numa superfície lisa ou pendurada numa parede clara." : "Pode ser uma foto que você já tem na galeria.";
+  $("dOrigem").hidden = false;
+}
+$("oCancel").onclick = () => $("dOrigem").hidden = true;
+$("oCam").onclick = () => { $("dOrigem").hidden = true; $("inCam").value = ""; $("inCam").click(); };
+$("oGal").onclick = () => { $("dOrigem").hidden = true; $("inGal").value = ""; $("inGal").click(); };
+for (const i of ["inCam", "inGal"]) $(i).onchange = (e) => { const f = e.target.files[0]; if (!f) return; destino === "peca" ? novaPeca(f) : novaFoto(f); };
+$("fab").onclick = () => S.aba === "pecas" ? pedirFoto("peca") : S.aba === "looks" ? abrirLook(null) : (fotoLookId = null, pedirFoto("foto"));
+
+async function carregarImagem(arquivo, max) {
+  const bmp = await createImageBitmap(arquivo, { imageOrientation: "from-image" }).catch(async () => {
+    const img = new Image(); img.src = URL.createObjectURL(arquivo); await img.decode(); return img;
+  });
+  const w0 = bmp.width, h0 = bmp.height, k = Math.min(1, max / Math.max(w0, h0));
+  const c = document.createElement("canvas"); c.width = Math.round(w0 * k); c.height = Math.round(h0 * k);
+  c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+  return c;
+}
+const paraBlob = (c, tipo = "image/jpeg", q = .86) => new Promise((r) => c.toBlob(r, tipo, q));
+
+// ---------- recorte do fundo ----------
+let worker = null, pedidos = new Map();
+function obterWorker() {
+  if (worker) return worker;
+  worker = new Worker("recorte.js");
+  worker.onmessage = (e) => {
+    const m = e.data;
+    if (m.tipo === "progresso") { mostrarProgresso(m); return; }
+    const p = pedidos.get(m.id); if (!p) return; pedidos.delete(m.id);
+    m.tipo === "erro" ? p.rej(new Error(m.mensagem)) : p.res(m);
+  };
+  worker.onerror = (e) => { for (const p of pedidos.values()) p.rej(new Error(e.message || "O recortador falhou")); pedidos.clear(); worker = null; };
+  return worker;
+}
+function mostrarProgresso(m) {
+  if (m.fase === "baixando") {
+    $("pCarrTit").textContent = "Baixando o recortador";
+    $("pCarrTxt").textContent = `Só na primeira vez · ${(m.feito / 1e6).toFixed(0)} de ${(m.total / 1e6).toFixed(0)} MB`;
+    $("pProg").hidden = false; $("pProg").firstElementChild.style.width = (100 * m.feito / m.total).toFixed(1) + "%";
+  } else {
+    $("pProg").hidden = true;
+    $("pCarrTit").textContent = m.fase === "preparando" ? "Preparando…" : "Recortando o fundo…";
+    $("pCarrTxt").textContent = m.fase === "recortando" ? "Leva alguns segundos" : "";
+  }
+}
+async function recortar(canvas) {
+  const L = 1024, t = document.createElement("canvas"); t.width = t.height = L;
+  const tc = t.getContext("2d"); tc.drawImage(canvas, 0, 0, L, L);
+  const pixels = tc.getImageData(0, 0, L, L).data;
+  const id = uid();
+  const r = await new Promise((res, rej) => { pedidos.set(id, { res, rej }); obterWorker().postMessage({ id, pixels }, [pixels.buffer]); });
+  // máscara -> transparência na foto em tamanho real
+  const mc = document.createElement("canvas"); mc.width = mc.height = L;
+  const md = mc.getContext("2d").createImageData(L, L);
+  for (let i = 0; i < L * L; i++) { const a = r.mascara[i]; md.data[i * 4 + 3] = a < 70 ? 0 : a > 200 ? 255 : Math.round((a - 70) * 255 / 130); }
+  mc.getContext("2d").putImageData(md, 0, 0);
+  const out = document.createElement("canvas"); out.width = canvas.width; out.height = canvas.height;
+  const oc = out.getContext("2d");
+  oc.drawImage(mc, 0, 0, out.width, out.height);
+  oc.globalCompositeOperation = "source-in"; oc.drawImage(canvas, 0, 0);
+  return aparar(out);
+}
+function aparar(c) {
+  const { width: w, height: h } = c, d = c.getContext("2d").getImageData(0, 0, w, h).data;
+  let x0 = w, y0 = h, x1 = -1, y1 = -1;
+  for (let y = 0; y < h; y += 2) for (let x = 0; x < w; x += 2) if (d[(y * w + x) * 4 + 3] > 24) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  if (x1 < 0) return null;
+  const m = Math.round(Math.max(w, h) * .02);
+  x0 = Math.max(0, x0 - m); y0 = Math.max(0, y0 - m); x1 = Math.min(w, x1 + m); y1 = Math.min(h, y1 + m);
+  const o = document.createElement("canvas"); o.width = x1 - x0; o.height = y1 - y0;
+  o.getContext("2d").drawImage(c, x0, y0, o.width, o.height, 0, 0, o.width, o.height);
+  return o;
+}
+
+// ---------- peça ----------
+let pAtual = null;
+function chipsCat(el, atual, aoEscolher) {
+  el.innerHTML = CATS.map((c) => `<button type="button" class="chip" data-c="${c.id}" aria-pressed="${c.id === atual}">${esc(c.nome)}</button>`).join("");
+  el.onclick = (e) => { const b = e.target.closest("[data-c]"); if (!b) return; el.querySelectorAll(".chip").forEach((x) => x.setAttribute("aria-pressed", x === b)); aoEscolher(b.dataset.c); };
+}
+function modoPeca(m) {
+  if (!pAtual) return;
+  pAtual.usarOrig = m === "orig";
+  $("pModo").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.m === m));
+  const blob = pAtual.usarOrig || !pAtual.img ? pAtual.orig : pAtual.img;
+  $("pImg").src = urlDe(blob);
+}
+$("pModo").onclick = (e) => { const b = e.target.closest("[data-m]"); if (b && !(b.dataset.m === "cut" && !pAtual?.img)) modoPeca(b.dataset.m); };
+
+async function novaPeca(arquivo) {
+  pAtual = { id: uid(), cat: S.filtro !== "todas" ? S.filtro : "", nome: "", criado: Date.now(), novo: true };
+  $("fPecaTit").textContent = "Nova peça"; $("pNome").value = ""; $("pAcoes").hidden = true; $("pSalvar").disabled = true;
+  chipsCat($("pCats"), pAtual.cat, (c) => { pAtual.cat = c; });
+  $("pImg").removeAttribute("src"); $("pCarr").hidden = false; mostrarProgresso({ fase: "preparando" });
+  abrirFolha("fPeca");
+  try {
+    const canvas = await carregarImagem(arquivo, 1600);
+    pAtual.orig = await paraBlob(canvas);
+    $("pImg").src = urlDe(pAtual.orig);
+    const cort = await recortar(canvas);
+    if (cort) { pAtual.img = await paraBlob(cort, "image/png"); modoPeca("cut"); }
+    else { toast("Não achei a roupa na foto. Vou guardar a foto original."); modoPeca("orig"); }
+  } catch (err) {
+    console.error(err);
+    if (pAtual.orig) { toast("O recorte não funcionou desta vez. Dá para salvar a foto original."); modoPeca("orig"); }
+    else { toast("Não consegui abrir essa foto."); fecharFolha("fPeca"); }
+  } finally { $("pCarr").hidden = true; $("pSalvar").disabled = !pAtual?.orig; }
+}
+function abrirPeca(p) {
+  pAtual = { ...p };
+  $("fPecaTit").textContent = p.nome || catNome(p.cat); $("pNome").value = p.nome || "";
+  chipsCat($("pCats"), p.cat, (c) => { pAtual.cat = c; });
+  $("pCarr").hidden = true; $("pSalvar").disabled = false; $("pAcoes").hidden = false;
+  modoPeca(p.usarOrig || !p.img ? "orig" : "cut");
+  abrirFolha("fPeca");
+}
+$("pSalvar").onclick = async () => {
+  if (!pAtual.cat) { toast("Escolha uma categoria"); $("pCats").scrollIntoView({ block: "center" }); return; }
+  const { novo, ...p } = pAtual; p.nome = $("pNome").value.trim();
+  await DB.salvar("pecas", p);
+  const i = S.pecas.findIndex((x) => x.id === p.id); i < 0 ? S.pecas.push(p) : (S.pecas[i] = p);
+  fecharFolha("fPeca"); mudarAba("pecas"); desenhar(); toast(novo ? "Peça guardada" : "Peça atualizada");
+};
+$("pApagar").onclick = async () => {
+  const usada = S.looks.filter((l) => l.itens.some((i) => i.pid === pAtual.id)).length;
+  if (!await confirmar(usada ? `Apagar esta peça? Ela aparece em ${usada} ${usada === 1 ? "look" : "looks"}; a foto do look continua salva.` : "Apagar esta peça do guarda-roupa?")) return;
+  await DB.apagar("pecas", pAtual.id); S.pecas = S.pecas.filter((p) => p.id !== pAtual.id);
+  fecharFolha("fPeca"); desenhar();
+};
+$("pUsar").onclick = () => { const id = pAtual.id; fecharFolha("fPeca"); abrirLook(null, id); };
+
+// ---------- look ----------
+let L = null, sel = -1, lCat = "todas";
+const imgCache = new Map();
+function imgDe(blob) { let p = imgCache.get(blob); if (!p) { p = new Promise((r) => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = urlDe(blob); }); imgCache.set(blob, p); } return p; }
+
+function abrirLook(l, comPeca) {
+  L = l ? JSON.parse(JSON.stringify({ ...l, capa: undefined })) : { id: uid(), nome: "", itens: [], fundo: FUNDOS[0], criado: Date.now(), novo: true };
+  L.itens = L.itens.filter((i) => S.pecas.some((p) => p.id === i.pid));
+  sel = -1; lCat = "todas";
+  $("fLookTit").textContent = l ? (l.nome || "Look") : "Novo look"; $("lNome").value = L.nome || "";
+  $("lAcoes").hidden = !l;
+  if (comPeca) adicionarAoLook(comPeca);
+  desenharBandeja(); desenharFundos(); desenharQuadro(); desenharFotosLig();
+  abrirFolha("fLook");
+}
+function desenharFundos() {
+  $("lFundos").innerHTML = FUNDOS.map((c) => `<button type="button" style="background:${c}" data-f="${c}" aria-label="Fundo ${c}" aria-pressed="${c === L.fundo}"></button>`).join("");
+}
+$("lFundos").onclick = (e) => { const b = e.target.closest("[data-f]"); if (b) { L.fundo = b.dataset.f; desenharFundos(); desenharQuadro(); } };
+function desenharBandeja() {
+  const conta = {}; S.pecas.forEach((p) => conta[p.cat] = 1);
+  $("lCats").innerHTML = [{ id: "todas", nome: "Todas" }].concat(CATS.filter((c) => conta[c.id])).map((c) => `<button class="chip" data-c="${c.id}" aria-pressed="${c.id === lCat}">${esc(c.nome)}</button>`).join("");
+  const lista = S.pecas.filter((p) => lCat === "todas" || p.cat === lCat);
+  $("lBand").innerHTML = lista.length ? lista.map((p) => `<button data-id="${p.id}" aria-label="Colocar ${esc(p.nome || catNome(p.cat))}"><img src="${urlDe(blobPeca(p))}" alt=""></button>`).join("") : `<p class="dica">Cadastre peças primeiro na aba Peças.</p>`;
+}
+$("lCats").onclick = (e) => { const b = e.target.closest("[data-c]"); if (b) { lCat = b.dataset.c; desenharBandeja(); } };
+$("lBand").onclick = (e) => { const b = e.target.closest("[data-id]"); if (b) adicionarAoLook(b.dataset.id); };
+function adicionarAoLook(pid) {
+  const p = S.pecas.find((x) => x.id === pid); if (!p) return;
+  const c = CATS.find((x) => x.id === p.cat) || { y: .5, s: .45 };
+  const mesmos = L.itens.filter((i) => i.pid === pid).length;
+  L.itens.push({ pid, x: (c.x ?? .5) + mesmos * .04, y: c.y + mesmos * .04, s: c.s });
+  sel = L.itens.length - 1; desenharQuadro();
+}
+function desenharQuadro() {
+  const q = $("quadro"); q.style.background = L.fundo;
+  q.innerHTML = L.itens.map((it, i) => { const p = S.pecas.find((x) => x.id === it.pid); return `<img data-i="${i}" src="${urlDe(blobPeca(p))}" alt="" draggable="false" class="${i === sel ? "sel" : ""}" style="left:${it.x * 100}%;top:${it.y * 100}%;width:${it.s * 100}%">`; }).join("");
+  $("lFerr").style.visibility = sel >= 0 ? "visible" : "hidden";
+}
+function posicionar(i) { const el = $("quadro").querySelector(`[data-i="${i}"]`), it = L.itens[i]; if (el) { el.style.left = it.x * 100 + "%"; el.style.top = it.y * 100 + "%"; el.style.width = it.s * 100 + "%"; } }
+{ // arrastar e pinçar
+  const q = $("quadro"), toques = new Map(); let ini = null;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  q.addEventListener("pointerdown", (e) => {
+    const el = e.target.closest("img[data-i]");
+    if (!el && toques.size === 0) { sel = -1; desenharQuadro(); return; }
+    if (el && toques.size === 0) { const i = +el.dataset.i; if (i !== sel) { sel = i; q.querySelectorAll("img").forEach((x) => x.classList.toggle("sel", +x.dataset.i === sel)); $("lFerr").style.visibility = "visible"; } }
+    if (sel < 0) return;
+    q.setPointerCapture(e.pointerId); toques.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const it = L.itens[sel], pts = [...toques.values()];
+    ini = { it: { ...it }, pts: pts.map((p) => ({ ...p })), d: pts.length > 1 ? Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) : 0 };
+  });
+  q.addEventListener("pointermove", (e) => {
+    if (!toques.has(e.pointerId) || sel < 0 || !ini) return;
+    toques.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const r = q.getBoundingClientRect(), pts = [...toques.values()], it = L.itens[sel];
+    const cx = pts.reduce((a, p) => a + p.x, 0) / pts.length, cy = pts.reduce((a, p) => a + p.y, 0) / pts.length;
+    const cx0 = ini.pts.reduce((a, p) => a + p.x, 0) / ini.pts.length, cy0 = ini.pts.reduce((a, p) => a + p.y, 0) / ini.pts.length;
+    it.x = clamp(ini.it.x + (cx - cx0) / r.width, 0, 1); it.y = clamp(ini.it.y + (cy - cy0) / r.height, 0, 1);
+    if (pts.length > 1 && ini.d > 0) it.s = clamp(ini.it.s * Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) / ini.d, .08, 1.2);
+    posicionar(sel);
+  });
+  const fim = (e) => { toques.delete(e.pointerId); if (sel >= 0 && toques.size) { const pts = [...toques.values()]; ini = { it: { ...L.itens[sel] }, pts: pts.map((p) => ({ ...p })), d: 0 }; } };
+  q.addEventListener("pointerup", fim); q.addEventListener("pointercancel", fim);
+}
+$("lMaior").onclick = () => { if (sel >= 0) { L.itens[sel].s = Math.min(1.2, L.itens[sel].s * 1.12); posicionar(sel); } };
+$("lMenor").onclick = () => { if (sel >= 0) { L.itens[sel].s = Math.max(.08, L.itens[sel].s / 1.12); posicionar(sel); } };
+$("lFrente").onclick = () => { if (sel >= 0 && sel < L.itens.length - 1) { L.itens.push(L.itens.splice(sel, 1)[0]); sel = L.itens.length - 1; desenharQuadro(); } };
+$("lTras").onclick = () => { if (sel > 0) { L.itens.unshift(L.itens.splice(sel, 1)[0]); sel = 0; desenharQuadro(); } };
+$("lTirar").onclick = () => { if (sel >= 0) { L.itens.splice(sel, 1); sel = -1; desenharQuadro(); } };
+
+async function capaDoLook(l) {
+  const W = 900, H = 1200, c = document.createElement("canvas"); c.width = W; c.height = H;
+  const x = c.getContext("2d"); x.fillStyle = l.fundo; x.fillRect(0, 0, W, H);
+  for (const it of l.itens) {
+    const img = await imgDe(blobPeca(S.pecas.find((p) => p.id === it.pid))); if (!img) continue;
+    const w = it.s * W, h = w * img.naturalHeight / img.naturalWidth;
+    x.save(); x.shadowColor = "rgba(40,10,30,.2)"; x.shadowBlur = 18; x.shadowOffsetY = 8;
+    x.drawImage(img, it.x * W - w / 2, it.y * H - h / 2, w, h); x.restore();
+  }
+  return paraBlob(c, "image/jpeg", .88);
+}
+$("lSalvar").onclick = async () => {
+  if (!L.itens.length) { toast("Coloque pelo menos uma peça no quadro"); return; }
+  const btn = $("lSalvar"); btn.disabled = true;
+  try {
+    const { novo, ...l } = L; l.nome = $("lNome").value.trim(); l.capa = await capaDoLook(l);
+    await DB.salvar("looks", l);
+    const i = S.looks.findIndex((x) => x.id === l.id); i < 0 ? S.looks.push(l) : (S.looks[i] = l);
+    fecharFolha("fLook"); mudarAba("looks"); desenhar(); toast(novo ? "Look salvo" : "Look atualizado");
+  } finally { btn.disabled = false; }
+};
+$("lApagar").onclick = async () => {
+  if (!await confirmar("Apagar este look? As peças continuam no guarda-roupa.")) return;
+  await DB.apagar("looks", L.id); S.looks = S.looks.filter((l) => l.id !== L.id);
+  fecharFolha("fLook"); desenhar();
+};
+$("lFotoEu").onclick = () => { fotoLookId = L.id; pedirFoto("foto"); };
+function desenharFotosLig() {
+  const fs = S.fotos.filter((f) => f.lookId === L.id);
+  $("lFotosLig").innerHTML = fs.length ? `<p class="dica" style="margin-bottom:8px">Você vestindo este look</p><div class="grid">${fs.map((f) => `<button class="foto" data-id="${f.id}"><img src="${urlDe(f.img)}" alt=""></button>`).join("")}</div>` : "";
+}
+$("lFotosLig").onclick = (e) => { const b = e.target.closest("[data-id]"); if (b) abrirFoto(S.fotos.find((f) => f.id === b.dataset.id)); };
+
+// ---------- fotos minhas ----------
+let F = null;
+function opcoesLook(atual) {
+  $("fLookSel").innerHTML = `<option value="">Nenhum</option>` + [...S.looks].sort((a, b) => b.criado - a.criado).map((l) => `<option value="${l.id}" ${l.id === atual ? "selected" : ""}>${esc(l.nome || "Look sem nome")}</option>`).join("");
+}
+async function novaFoto(arquivo) {
+  try {
+    const c = await carregarImagem(arquivo, 1600);
+    F = { id: uid(), img: await paraBlob(c), lookId: fotoLookId || "", nota: "", criado: Date.now(), novo: true };
+  } catch { toast("Não consegui abrir essa foto."); return; }
+  $("fImg").src = urlDe(F.img); $("fNota").value = ""; opcoesLook(F.lookId); $("fAcoes").hidden = true; $("fFotoTit").textContent = "Nova foto";
+  abrirFolha("fFoto");
+}
+function abrirFoto(f) {
+  F = { ...f }; $("fImg").src = urlDe(f.img); $("fNota").value = f.nota || ""; opcoesLook(f.lookId); $("fAcoes").hidden = false;
+  $("fFotoTit").textContent = new Date(f.criado).toLocaleDateString("pt-BR", { day: "numeric", month: "long", year: "numeric" });
+  abrirFolha("fFoto");
+}
+$("fSalvar").onclick = async () => {
+  const { novo, ...f } = F; f.nota = $("fNota").value.trim(); f.lookId = $("fLookSel").value;
+  await DB.salvar("fotos", f);
+  const i = S.fotos.findIndex((x) => x.id === f.id); i < 0 ? S.fotos.push(f) : (S.fotos[i] = f);
+  fecharFolha("fFoto");
+  if (!$("fLook").hidden) desenharFotosLig(); else mudarAba("fotos");
+  desenhar(); toast(novo ? "Foto guardada" : "Foto atualizada");
+};
+$("fApagar").onclick = async () => {
+  if (!await confirmar("Apagar esta foto?")) return;
+  await DB.apagar("fotos", F.id); S.fotos = S.fotos.filter((f) => f.id !== F.id);
+  fecharFolha("fFoto"); if (!$("fLook").hidden) desenharFotosLig(); desenhar();
+};
+
+// ---------- início ----------
+(async () => {
+  try { [S.pecas, S.looks, S.fotos] = await Promise.all([DB.todos("pecas"), DB.todos("looks"), DB.todos("fotos")]); } catch (e) { console.error(e); }
+  desenhar();
+  try { navigator.storage?.persist?.(); } catch {}
+})();
+
+// ---------- atualizações do app ----------
+let swReg = null;
+function mostrarNovidade() { $("updBar").hidden = false; }
+$("updLater").onclick = () => $("updBar").hidden = true;
+$("updNow").onclick = async () => { if (swReg?.waiting) swReg.waiting.postMessage("skip"); else location.reload(); };
+try {
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+    navigator.serviceWorker.register("sw.js").then((reg) => {
+      swReg = reg;
+      if (reg.waiting && navigator.serviceWorker.controller) mostrarNovidade();
+      reg.addEventListener("updatefound", () => { const w = reg.installing; if (!w) return; w.addEventListener("statechange", () => { if (w.state === "installed" && navigator.serviceWorker.controller) mostrarNovidade(); }); });
+      setInterval(() => reg.update().catch(() => {}), 30 * 60 * 1000);
+      document.addEventListener("visibilitychange", () => { if (!document.hidden) reg.update().catch(() => {}); });
+    }).catch(() => {});
+    let recarregou = false;
+    navigator.serviceWorker.addEventListener("controllerchange", () => { if (!recarregou) { recarregou = true; location.reload(); } });
+  }
+} catch {}
+}
+</script>
+</body>
+</html>
