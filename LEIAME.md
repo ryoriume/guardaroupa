@@ -24,7 +24,7 @@ guarda-roupa/
 ## Pôr no ar (uma vez só)
 
 1. Entre em [dash.cloudflare.com](https://dash.cloudflare.com) → **Workers & Pages** → **Create** → **Import a repository**.
-2. Escolha o repositório **ryoriume/guarda-roupa** (se ele não aparecer, autorize a Cloudflare a ver esse repositório no GitHub).
+2. Escolha o repositório **ryoriume/guardaroupa** (se ele não aparecer, autorize a Cloudflare a ver esse repositório no GitHub).
 3. Nome do projeto: `guarda-roupa`. Deixe o comando de build vazio. Comando de deploy: `npx wrangler deploy`.
 4. Clique em **Deploy**. O endereço vai ser algo como `https://guarda-roupa.<seu-nome>.workers.dev`.
 
