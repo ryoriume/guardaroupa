@@ -25,8 +25,8 @@ guarda-roupa/
 
 1. Entre em [dash.cloudflare.com](https://dash.cloudflare.com) → **Workers & Pages** → **Create** → **Import a repository**.
 2. Escolha o repositório **ryoriume/guardaroupa** (se ele não aparecer, autorize a Cloudflare a ver esse repositório no GitHub).
-3. Nome do projeto: `guarda-roupa`. Deixe o comando de build vazio. Comando de deploy: `npx wrangler deploy`.
-4. Clique em **Deploy**. O endereço vai ser algo como `https://guarda-roupa.<seu-nome>.workers.dev`.
+3. Nome do projeto: `guardaroupa` (o nome `guarda-roupa` já existe na sua conta, provavelmente o app antigo). Deixe o comando de build vazio. Comando de deploy: `npx wrangler deploy`.
+4. Clique em **Deploy**. O endereço vai ser algo como `https://guardaroupa.<seu-nome>.workers.dev`.
 
 A partir daí, cada mudança enviada para o `main` publica sozinha.
 
