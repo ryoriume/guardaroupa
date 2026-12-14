@@ -114,6 +114,10 @@ input,select,textarea{font:16px "Courier Prime",monospace;color:var(--ink);backg
 .xadrez{background-color:#f3ebe0;background-image:linear-gradient(45deg,#e6d9c8 25%,transparent 25%,transparent 75%,#e6d9c8 75%),linear-gradient(45deg,#e6d9c8 25%,transparent 25%,transparent 75%,#e6d9c8 75%);background-size:22px 22px;background-position:0 0,11px 11px}
 .previa{width:100%;aspect-ratio:3/4;display:grid;place-items:center;overflow:hidden;position:relative;border:8px solid #fff;border-bottom-width:34px;box-shadow:0 10px 20px rgba(60,10,10,.25)}
 .previa img{max-width:92%;max-height:92%;object-fit:contain}
+.previa canvas{max-width:92%;max-height:92%;touch-action:none;cursor:crosshair}
+.borrFer{display:grid;gap:10px;padding:12px;border:2px dashed var(--red);background:#fff}
+.borrFer label{display:flex;align-items:center;gap:10px;font:700 14px "Courier Prime",monospace}
+.borrFer input{flex:1;accent-color:var(--red)}
 .carregando{position:absolute;inset:0;display:grid;place-items:center;background:rgb(251 244 231 / .75);backdrop-filter:blur(2px);text-align:center;padding:24px;color:var(--ink)}
 .carregando b{display:block;font:400 20px "Special Elite",monospace;color:var(--red)}
 .barraProg{width:200px;height:8px;background:#0001;overflow:hidden;margin:10px auto 0}
@@ -214,8 +218,14 @@ label.campo{display:flex;flex-direction:column;gap:8px;font:700 14px "Courier Pr
 <div class="folha" id="fPeca" hidden>
   <div class="barra"><button class="voltar" data-fecha aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="fPecaTit">Nova peça</h2></div>
   <div class="corpo">
-    <div class="previa xadrez"><img id="pImg" alt="Prévia da peça"><div class="carregando" id="pCarr" hidden><div><div class="giro"></div><b id="pCarrTit">Recortando…</b><span id="pCarrTxt"></span><div class="barraProg" id="pProg" hidden><i></i></div></div></div></div>
+    <div class="previa xadrez"><img id="pImg" alt="Prévia da peça"><canvas id="pCanv" hidden></canvas><div class="carregando" id="pCarr" hidden><div><div class="giro"></div><b id="pCarrTit">Recortando…</b><span id="pCarrTxt"></span><div class="barraProg" id="pProg" hidden><i></i></div></div></div></div>
+    <div class="borrFer" id="pBorrFer" hidden>
+      <b style="font:700 14px 'Courier Prime',monospace">Passe o dedo no que quer apagar (cabide, fundo que sobrou…)</b>
+      <label>Tamanho <input type="range" id="pTam" min="6" max="70" value="24"></label>
+      <div class="linha"><button class="btn" id="pDesf" disabled>Desfazer</button><button class="btn" id="pBorrCanc">Cancelar</button><button class="btn pri" id="pBorrOk">Pronto</button></div>
+    </div>
     <div class="seg" id="pModo"><button aria-pressed="true" data-m="cut">Sem fundo</button><button aria-pressed="false" data-m="orig">Foto original</button></div>
+    <div class="linha" id="pBorrL"><button class="btn" id="pBorr" disabled>Borracha: apagar com o dedo</button></div>
     <label class="campo">Categoria<div class="chips" id="pCats" style="padding:0"></div></label>
     <label class="campo">Nome (opcional)<input id="pNome" placeholder="Ex.: blusa listrada, calça jeans clara" maxlength="60"></label>
     <div class="linha"><button class="btn pri" id="pSalvar" disabled>Salvar peça</button><button class="btn" id="pPular" hidden>Pular esta</button></div>
@@ -522,7 +532,7 @@ async function mostrarDaFila() {
   const it = fila[filaPos], n = fila.length;
   pAtual = { id: uid(), cat: ultimaCat, nome: "", criado: Date.now(), novo: true };
   $("fPecaTit").textContent = n > 1 ? `Peça ${filaPos + 1} de ${n}` : "Nova peça";
-  $("pNome").value = ""; $("pAcoes").hidden = true; $("pSalvar").disabled = true; $("pOutra").disabled = true;
+  $("pNome").value = ""; $("pAcoes").hidden = true; $("pSalvar").disabled = true; $("pOutra").disabled = true; $("pBorr").disabled = true; sairBorracha();
   $("pSalvar").textContent = filaPos < n - 1 ? "Salvar e próxima" : "Salvar peça";
   $("pPular").hidden = n < 2; $("pOutraL").hidden = !filaCam;
   chipsCat($("pCats"), pAtual.cat, (c) => { pAtual.cat = c; });
@@ -535,19 +545,67 @@ async function mostrarDaFila() {
   pAtual.orig = it.orig; pAtual.img = it.img || undefined;
   if (it.img) modoPeca("cut");
   else { toast(it.falhou ? "O recorte não funcionou desta vez. Dá para salvar a foto original." : "Não achei a roupa na foto. Vou guardar a foto original."); modoPeca("orig"); }
-  $("pSalvar").disabled = false; $("pOutra").disabled = false;
+  $("pSalvar").disabled = false; $("pOutra").disabled = false; $("pBorr").disabled = false;
 }
 function proximaDaFila() {
   if (filaPos < fila.length - 1) { filaPos++; mostrarDaFila(); return true; }
   fila = []; fecharFolha("fPeca"); mudarAba("pecas"); desenhar(); return false;
 }
 $("pPular").onclick = () => proximaDaFila();
+
+// ---------- borracha ----------
+let borr = null;
+async function entrarBorracha() {
+  if (!pAtual) return;
+  const blob = pAtual.usarOrig || !pAtual.img ? pAtual.orig : pAtual.img;
+  const img = await imgDe(blob); if (!img) return;
+  const c = $("pCanv"); c.width = img.naturalWidth; c.height = img.naturalHeight;
+  const x = c.getContext("2d"); x.clearRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0);
+  borr = { pilha: [], ult: null };
+  $("pImg").hidden = true; c.hidden = false; $("pBorrFer").hidden = false; $("pBorrL").hidden = true; $("pModo").hidden = true;
+  $("pSalvar").disabled = true; $("pOutra").disabled = true; $("pDesf").disabled = true;
+  $("pBorrFer").scrollIntoView({ block: "nearest" });
+}
+function sairBorracha() {
+  borr = null; $("pCanv").hidden = true; $("pImg").hidden = false; $("pBorrFer").hidden = true; $("pBorrL").hidden = false; $("pModo").hidden = false;
+}
+function pontoCanv(e) {
+  const c = $("pCanv"), r = c.getBoundingClientRect(), k = c.width / r.width;
+  return { x: (e.clientX - r.left) * k, y: (e.clientY - r.top) * k, k };
+}
+function riscar(a, b) {
+  const x = $("pCanv").getContext("2d");
+  x.save(); x.globalCompositeOperation = "destination-out"; x.lineCap = x.lineJoin = "round";
+  x.lineWidth = +$("pTam").value * b.k; x.beginPath(); x.moveTo(a.x, a.y); x.lineTo(b.x + .01, b.y); x.stroke(); x.restore();
+}
+$("pCanv").addEventListener("pointerdown", (e) => {
+  if (!borr) return; e.preventDefault(); $("pCanv").setPointerCapture(e.pointerId);
+  const c = $("pCanv"); borr.pilha.push(c.getContext("2d").getImageData(0, 0, c.width, c.height)); if (borr.pilha.length > 12) borr.pilha.shift();
+  $("pDesf").disabled = false; const p = pontoCanv(e); borr.ult = p; riscar(p, p);
+});
+$("pCanv").addEventListener("pointermove", (e) => { if (!borr?.ult) return; const p = pontoCanv(e); riscar(borr.ult, p); borr.ult = p; });
+for (const t of ["pointerup", "pointercancel"]) $("pCanv").addEventListener(t, () => { if (borr) borr.ult = null; });
+$("pBorr").onclick = entrarBorracha;
+$("pDesf").onclick = () => { const d = borr?.pilha.pop(); if (d) $("pCanv").getContext("2d").putImageData(d, 0, 0); $("pDesf").disabled = !borr?.pilha.length; };
+$("pBorrCanc").onclick = () => { sairBorracha(); $("pSalvar").disabled = !pAtual?.orig; $("pOutra").disabled = !pAtual?.orig; };
+$("pBorrOk").onclick = async () => {
+  const mexeu = borr?.pilha.length;
+  if (mexeu) {
+    const o = aparar($("pCanv"));
+    if (!o) { toast("Assim não sobra nada da peça. Use Desfazer."); return; }
+    pAtual.img = await paraBlob(o, "image/png");
+  }
+  sairBorracha(); if (mexeu) modoPeca("cut");
+  $("pSalvar").disabled = false; $("pOutra").disabled = false;
+  if (mexeu) toast("Pronto! Agora é só salvar");
+};
 $("pOutra").onclick = async () => { if (await salvarPeca()) { fecharFolha("fPeca"); destino = "peca"; $("inCam").value = ""; $("inCam").click(); } };
 function abrirPeca(p) {
   pAtual = { ...p };
   $("fPecaTit").textContent = p.nome || catNome(p.cat); $("pNome").value = p.nome || "";
   chipsCat($("pCats"), p.cat, (c) => { pAtual.cat = c; });
   $("pCarr").hidden = true; $("pSalvar").disabled = false; $("pAcoes").hidden = false;
+  sairBorracha(); $("pBorr").disabled = false;
   fila = []; $("pSalvar").textContent = "Salvar peça"; $("pPular").hidden = true; $("pOutraL").hidden = true;
   modoPeca(p.usarOrig || !p.img ? "orig" : "cut");
   abrirFolha("fPeca");
