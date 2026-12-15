@@ -27,6 +27,7 @@ input,select,textarea{font:16px "Courier Prime",monospace;color:var(--ink);backg
 
 /* topo vermelho */
 .topo{background:var(--red);position:relative;overflow:hidden;padding:calc(12px + var(--safeT)) 0 44px;color:var(--cream)}
+.atu{all:unset;cursor:pointer;font:inherit;letter-spacing:inherit;padding:10px 8px;margin:-10px -8px;text-decoration:underline dotted;text-underline-offset:3px}
 .meta{display:flex;justify-content:space-between;padding:0 16px;font:700 10px "Courier Prime",monospace;letter-spacing:.08em;opacity:.85}
 .estrela{position:absolute;width:24px;height:24px;fill:var(--cream)}
 .titulo{position:relative;padding:8px 16px 0}
@@ -159,7 +160,7 @@ label.campo{display:flex;flex-direction:column;gap:8px;font:700 14px "Courier Pr
 <div class="app">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="star" viewBox="0 0 24 24"><path d="M12 1l3 7.5 8 .7-6 5.3 1.9 8L12 18.3 5.1 22.5 7 14.5 1 9.2l8-.7z"/></symbol></defs></svg>
 <header class="topo grao">
-  <div class="meta"><span>@CARINA</span><span>GUARDA-ROUPA</span><span id="resumo">Nº 01</span></div>
+  <div class="meta"><span>@CARINA</span><button class="atu" id="btAtu" aria-label="Procurar atualização do app">↻ ATUALIZAR</button><span id="resumo">Nº 01</span></div>
   <svg class="estrela" style="right:24px;top:44px" aria-hidden="true"><use href="#star"/></svg>
   <svg class="estrela" style="right:64px;top:92px;width:14px;height:14px;fill:var(--rose)" aria-hidden="true"><use href="#star"/></svg>
   <div class="titulo"><span class="script" id="tScript">meu</span><h1 id="tTitulo">guarda-<br><span>roupa,</span></h1></div>
@@ -783,6 +784,15 @@ $("fApagar").onclick = async () => {
 let swReg = null;
 function mostrarNovidade() { $("updBar").hidden = false; }
 $("updLater").onclick = () => $("updBar").hidden = true;
+$("btAtu").onclick = async () => {
+  toast("Procurando novidade…");
+  const reg = swReg || await navigator.serviceWorker?.getRegistration?.().catch(() => null);
+  if (!reg) { location.reload(); return; }
+  await reg.update().catch(() => {});
+  for (let i = 0; i < 20 && reg.installing; i++) await new Promise((r) => setTimeout(r, 300));
+  if (reg.waiting) { toast("Atualizando…"); reg.waiting.postMessage("skip"); setTimeout(() => location.reload(), 3000); }
+  else toast("Você já está com a versão mais nova");
+};
 $("updNow").onclick = async () => { if (swReg?.waiting) swReg.waiting.postMessage("skip"); else location.reload(); };
 try {
   if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
