@@ -38,8 +38,8 @@ input,select,textarea{font:16px "Courier Prime",monospace;color:var(--ink);backg
 .varal{position:relative;height:250px;margin-top:8px}
 .corda{position:absolute;left:-10px;right:-10px;top:26px;width:calc(100% + 20px);height:40px}
 .polar{position:absolute;top:44px;width:112px;background:var(--paper);padding:7px 7px 26px;border:0;box-shadow:0 10px 18px rgba(0,0,0,.35);transform-origin:50% 0;text-align:center}
-.polar .ft{display:grid;place-items:center;height:112px;background:#e9dccb;overflow:hidden}
-.polar .ft img{max-width:88%;max-height:88%;object-fit:contain;filter:sepia(.15) drop-shadow(0 5px 4px rgba(60,10,10,.35))}
+.polar .ft{position:relative;display:grid;place-items:center;height:112px;background:#e9dccb;overflow:hidden}
+.polar .ft img{position:absolute;left:6%;top:6%;width:88%;height:88%;object-fit:contain;filter:sepia(.15) drop-shadow(0 5px 4px rgba(60,10,10,.35))}
 .polar .ft.vazia{font:400 15px/1.1 "Special Elite",monospace;color:var(--mute);padding:8px}
 .polar p{position:absolute;left:4px;right:4px;bottom:5px;margin:0;font:400 17px/1 "Pinyon Script",cursive;color:var(--red);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pino{position:absolute;left:50%;top:-16px;width:12px;height:34px;margin-left:-6px;background:linear-gradient(90deg,#c9a074,#e8c99b 45%,#b48a5d);border-radius:3px;box-shadow:0 2px 3px rgba(0,0,0,.4)}
@@ -65,8 +65,8 @@ input,select,textarea{font:16px "Courier Prime",monospace;color:var(--ink);backg
 .peca{background:#fff radial-gradient(circle,var(--paper) 2.4px,transparent 2.9px) -5px -5px/10px 10px;padding:7px;position:relative;border:0;text-align:left;filter:drop-shadow(0 3px 3px rgba(0,0,0,.22))}
 .peca:nth-child(3n+1){transform:rotate(-1.5deg)}.peca:nth-child(3n+2){transform:rotate(1deg)}.peca:nth-child(3n){transform:rotate(-.5deg)}
 .peca .in{display:block;background:#fff;padding:5px 5px 6px}
-.peca .ft{display:grid;place-items:center;aspect-ratio:1/1.1;background:#efe3d1}
-.peca .ft img{max-width:86%;max-height:86%;object-fit:contain;filter:sepia(.12) drop-shadow(0 4px 3px rgba(60,10,10,.3))}
+.peca .ft{position:relative;display:grid;place-items:center;aspect-ratio:1/1.1;background:#efe3d1}
+.peca .ft img{position:absolute;left:7%;top:7%;width:86%;height:86%;object-fit:contain;filter:sepia(.12) drop-shadow(0 4px 3px rgba(60,10,10,.3))}
 .peca b{display:block;font:700 11px/1.2 "Courier Prime",monospace;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .peca small{display:block;font-size:10px;color:var(--mute)}
 /* looks no varal */
@@ -113,8 +113,9 @@ input,select,textarea{font:16px "Courier Prime",monospace;color:var(--ink);backg
 .corpo{padding:18px 16px;max-width:640px;width:100%;margin:0 auto;display:flex;flex-direction:column;gap:16px;padding-bottom:calc(24px + var(--safeB))}
 .xadrez{background-color:#f3ebe0;background-image:linear-gradient(45deg,#e6d9c8 25%,transparent 25%,transparent 75%,#e6d9c8 75%),linear-gradient(45deg,#e6d9c8 25%,transparent 25%,transparent 75%,#e6d9c8 75%);background-size:22px 22px;background-position:0 0,11px 11px}
 .previa{width:100%;aspect-ratio:3/4;display:grid;place-items:center;overflow:hidden;position:relative;border:8px solid #fff;border-bottom-width:34px;box-shadow:0 10px 20px rgba(60,10,10,.25)}
-.previa img{max-width:92%;max-height:92%;object-fit:contain}
-.previa canvas{max-width:92%;max-height:92%;touch-action:none;cursor:crosshair}
+.previa img{position:absolute;left:4%;top:4%;width:92%;height:92%;object-fit:contain}
+.previa img:not([src]){visibility:hidden}
+.previa canvas{position:absolute;touch-action:none;cursor:crosshair}
 .borrFer{display:grid;gap:10px;padding:12px;border:2px dashed var(--red);background:#fff}
 .borrFer label{display:flex;align-items:center;gap:10px;font:700 14px "Courier Prime",monospace}
 .borrFer input{flex:1;accent-color:var(--red)}
@@ -560,6 +561,9 @@ async function entrarBorracha() {
   const blob = pAtual.usarOrig || !pAtual.img ? pAtual.orig : pAtual.img;
   const img = await imgDe(blob); if (!img) return;
   const c = $("pCanv"); c.width = img.naturalWidth; c.height = img.naturalHeight;
+  const cx = $("pImg").parentElement, iw = cx.clientWidth, ih = cx.clientHeight, k = Math.min(iw * .92 / c.width, ih * .92 / c.height);
+  c.style.width = c.width * k + "px"; c.style.height = c.height * k + "px";
+  c.style.left = (iw - c.width * k) / 2 + "px"; c.style.top = (ih - c.height * k) / 2 + "px";
   const x = c.getContext("2d"); x.clearRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0);
   borr = { pilha: [], ult: null };
   $("pImg").hidden = true; c.hidden = false; $("pBorrFer").hidden = false; $("pBorrL").hidden = true; $("pModo").hidden = true;

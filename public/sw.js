@@ -1,6 +1,6 @@
 // Guarda-roupa: deixa o app abrir rápido e funcionar sem internet.
 // Ao publicar uma versão nova, aumente o número abaixo.
-const CACHE = "guarda-roupa-v5";
+const CACHE = "guarda-roupa-v6";
 const SHELL = ["./", "./index.html", "./recorte.js", "./manifest.webmanifest", "./icon.svg", "./icon-192.png", "./icon-512.png",
   "./ort/ort.wasm.min.js", "./ort/ort-wasm-simd-threaded.mjs"];
 
