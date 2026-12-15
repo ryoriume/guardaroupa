@@ -6,7 +6,8 @@ importScripts("ort/ort.wasm.min.js");
 
 const BASE = new URL("./", self.location).href;
 ort.env.wasm.wasmPaths = BASE + "ort/";
-ort.env.wasm.numThreads = 1;
+// Com o site "isolado" (cabeçalhos no _headers) dá para usar vários núcleos do celular: bem mais rápido.
+ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1)) : 1;
 
 const VERSAO = "isnet-q-v1";
 const PARTES = ["modelo/isnet-q.part0", "modelo/isnet-q.part1"];
