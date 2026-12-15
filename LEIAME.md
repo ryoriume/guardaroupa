@@ -51,3 +51,7 @@ Depois abra `http://localhost:8765`.
 
 - Como os dados ficam só no aparelho, apagar os dados do navegador ou desinstalar o app apaga as peças. Guardar na nuvem (Supabase, como no Florescer) é um próximo passo.
 - O recortador usa só peças com licença livre para uso comercial, então dá para levar o app para a Play Store no futuro.
+
+## Se a Cloudflare parar de publicar sozinha
+
+No GitHub, vá em Settings → Applications → Cloudflare Workers and Pages → Configure e confira se o repositório `guardaroupa` está na lista de acesso. Depois, na Cloudflare, em guardaroupa → Settings → Builds, o repositório precisa aparecer conectado.
